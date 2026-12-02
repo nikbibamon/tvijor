@@ -1,8 +1,9 @@
 # Tvijor product plan
 
 Product proposal and implementation sequence for a free, open-source agent
-workspace. This is a planning document. None of the proposed features are
-implemented or verified as shipped.
+workspace. This is a planning document. Phase 1 has a small local metadata-listing CLI.
+The task queue, persistent terminal runtime, reviews, and transcript index are
+not implemented.
 
 ## Audience and outcome
 
@@ -96,15 +97,17 @@ Acceptance:
 
 ### Phase 1 — Local session inventory
 
-Build a Linux CLI that lists and inspects supported native agent session
-metadata. Do not start agents, send prompts, or modify transcripts in this
-phase.
+Status: initial CLI implemented in tvijor/session_index.py. It lists Claude
+Code JSONL filenames and Codex rollout JSONL filenames, last-modified timestamps,
+and Claude project folders. Search filters identifiers and paths. It does not
+read transcript contents or start agents.
 
 Acceptance:
-- Fixtures for valid, incomplete, malformed, and interrupted session records.
+- Fixture tests cover both filename patterns, invalid JSONL bytes, unrelated
+  files, symlinks, metadata-only JSON output, filtering, and CLI limits.
 - Search output links each entry to its native source path without printing
-  transcript contents by default.
-- Unsupported schemas return a clear state and never get reported as complete.
+  transcript contents.
+- Scans are limited to explicit per-user roots or caller-supplied roots.
 - Tests run without access to real user session directories.
 
 ### Phase 2 — Persistent terminal sessions

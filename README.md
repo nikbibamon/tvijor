@@ -23,18 +23,34 @@ reviews around a shared run record.
 - Keep an append-only history for task dispatch, agent progress, review, and
   human approval.
 
-These are product goals, not shipped features. This repository currently holds
-the initial product brief and technical plan.
+Most items above are product goals. The first runnable utility lists local
+Claude Code and Codex session metadata. It reads filenames and filesystem
+timestamps only. It does not read or index transcript contents.
+
+## Quick start
+
+From the repository root, run:
+
+    python3 -m tvijor sessions
+
+Use --json for machine-readable metadata, --agent codex or --agent claude-code
+to select a source, --contains TEXT to search session IDs, project folders, or
+paths, and --root PATH to inspect an alternate source directory. When
+--agent all is selected, pass --root once for Claude Code and once for Codex.
+
+Run fixture-based tests with:
+
+    python3 -m unittest discover -s tests -v
 
 ## Project state
 
-This repository is private and has no public release yet. The codebase and
-feature list are at the planning stage. No runtime, public download, hosted
-service, or donation destination is available yet. Contributions and public
-distribution should wait until the owner makes the repository public and the
-first runnable release is reviewed.
+This repository is private and has no public release yet. The session inventory
+is an early local CLI, not a hosted service or persistent terminal runtime.
+There is no public download or donation destination. Public distribution should
+wait until the owner makes the repository public and the first runnable release
+is reviewed.
 
-The project plans to use Apache-2.0. See LICENSE.
+The project uses Apache-2.0. See LICENSE.
 
 ## Development plan
 

@@ -1,11 +1,11 @@
-# Tvijor architecture proposal — gpt-6-luna
+# Tvijor architecture proposal — gpt-6-luna (requested, unverified)
 
 Decision metadata
 
 - author_agent: codex
-- requested_model: gpt-6-luna
-- served_model: gpt-6-luna
-- served_model_evidence: runtime model context
+- requested_model: gpt-6-luna (requested profile, unverified)
+- served_model: unknown
+- served_model_evidence: unavailable; no provider or CLI machine receipt was captured
 - decided_at: 2026-12-02
 - task_id: TVIJOR-OSS-SEED-20261202
 - session_id: 01a238da-8829-7ca1-941a-b55f695500c5

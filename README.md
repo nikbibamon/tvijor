@@ -1,5 +1,7 @@
 # Tvijor
 
+![Tvijor — local sessions and private exports](landing/assets/readme-hero.png)
+
 Tvijor is a free and open-source workspace in early development for
 coordinating coding agents, reviewing their work, and keeping a searchable
 record of agent sessions. The first target is a Linux server reached over SSH

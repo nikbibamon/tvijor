@@ -4,8 +4,8 @@
 
 - author_agent: codex
 - requested_model: gpt-6-luna
-- served_model: gpt-6-luna
-- served_model_evidence: runtime model context
+- served_model: unknown
+- served_model_evidence: unavailable; no provider or CLI machine receipt was captured
 - decided_at: 2026-12-02
 - task_id: TVIJOR-HERDR-SNAPSHOT-20261202
 - session_id: 01a238da-8829-7ca1-941a-b55f695500c5
@@ -43,10 +43,9 @@ license or notice file was edited. Keep these files with any redistribution
 of the imported source and review their scope before modifying or packaging
 the vendored components.
 
-The archive and verification receipts are retained outside this checkout at
-/mnt/HC_Volume_107088246/aios-artifacts/tvijor-herdr-evidence-20261202/.
-The receipt source-verification.json records the pinned tree comparison and
-archive hash.
+The archive and verification receipts are retained with the local task
+evidence. The source-verification.json receipt records the pinned tree
+comparison and archive hash.
 
 ## Status and scope
 

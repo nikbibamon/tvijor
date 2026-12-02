@@ -5,12 +5,14 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import stat
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
-from tvijor.session_index import filter_sessions, scan_sessions
+from tvijor.session_index import SessionRecord, export_transcript, filter_sessions, scan_sessions
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +27,7 @@ class SessionIndexTests(unittest.TestCase):
         self.codex_root = base / "codex-sessions"
         self.claude_root.mkdir()
         self.codex_root.mkdir()
+        self.native_roots = {"claude-code": self.claude_root, "codex": self.codex_root}
 
     def write_fixture(self, root: Path, relative: str, body: bytes = b"fixture transcript\n") -> Path:
         path = root / relative
@@ -104,6 +107,149 @@ class SessionIndexTests(unittest.TestCase):
             cwd=ROOT, capture_output=True, text=True, check=False,
         )
         self.assertEqual(invalid.returncode, 2)
+
+    def test_export_is_explicit_writes_private_copy_and_leaves_source_unchanged(self) -> None:
+        transcript = b'{"role":"user","text":"private transcript"}\n'
+        source = self.write_fixture(self.claude_root, "project/session-export.jsonl", transcript)
+        output_dir = Path(self.temporary.name) / "exports"
+        output_dir.mkdir()
+        destination = output_dir / "conversation.jsonl"
+
+        with patch("tvijor.session_index.default_roots", return_value=self.native_roots):
+            exported, byte_count = export_transcript(
+                "session-export", "claude-code", destination
+            )
+
+        self.assertEqual(exported, destination)
+        self.assertEqual(byte_count, len(transcript))
+        self.assertEqual(destination.read_bytes(), transcript)
+        self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o600)
+        self.assertEqual(source.read_bytes(), transcript)
+
+    def test_export_refuses_overwrite_and_keeps_existing_file(self) -> None:
+        self.write_fixture(self.codex_root, "2026/12/02/rollout-session-export.jsonl", b"source")
+        output_dir = Path(self.temporary.name) / "exports"
+        output_dir.mkdir()
+        destination = output_dir / "existing.jsonl"
+        destination.write_bytes(b"keep this file")
+
+        with patch("tvijor.session_index.default_roots", return_value=self.native_roots):
+            with self.assertRaises(FileExistsError):
+                export_transcript("rollout-session-export", "codex", destination)
+
+        self.assertEqual(destination.read_bytes(), b"keep this file")
+        self.assertEqual(list(output_dir.iterdir()), [destination])
+
+    def test_export_refuses_symlink_destination_without_touching_target(self) -> None:
+        self.write_fixture(self.claude_root, "project/session-destination-link.jsonl", b"source")
+        output_dir = Path(self.temporary.name) / "exports"
+        output_dir.mkdir()
+        target = output_dir / "target.jsonl"
+        target.write_bytes(b"keep target")
+        destination = output_dir / "linked.jsonl"
+        destination.symlink_to(target)
+
+        with patch("tvijor.session_index.default_roots", return_value=self.native_roots):
+            with self.assertRaises(FileExistsError):
+                export_transcript("session-destination-link", "claude-code", destination)
+
+        self.assertTrue(destination.is_symlink())
+        self.assertEqual(target.read_bytes(), b"keep target")
+        self.assertEqual(sorted(path.name for path in output_dir.iterdir()),
+                         ["linked.jsonl", "target.jsonl"])
+
+    def test_export_refuses_destination_inside_source_root(self) -> None:
+        self.write_fixture(self.claude_root, "project/session-inside.jsonl", b"private")
+        destination = self.claude_root / "project" / "copy.jsonl"
+
+        with patch("tvijor.session_index.default_roots", return_value=self.native_roots):
+            with self.assertRaisesRegex(ValueError, "outside the native session root"):
+                export_transcript("session-inside", "claude-code", destination)
+
+        self.assertFalse(destination.exists())
+
+    def test_export_reads_only_supported_native_roots(self) -> None:
+        elsewhere = Path(self.temporary.name) / "other-agent-root"
+        self.write_fixture(elsewhere, "project/session-outside.jsonl", b"outside root")
+        output_dir = Path(self.temporary.name) / "exports"
+        output_dir.mkdir()
+
+        with patch("tvijor.session_index.default_roots", return_value=self.native_roots):
+            with self.assertRaisesRegex(ValueError, "not found"):
+                export_transcript("session-outside", "claude-code", output_dir / "copy.jsonl")
+
+        self.assertEqual(list(output_dir.iterdir()), [])
+
+    def test_export_enforces_size_limit_before_creating_output(self) -> None:
+        self.write_fixture(self.claude_root, "project/session-large.jsonl", b"too large")
+        output_dir = Path(self.temporary.name) / "exports"
+        output_dir.mkdir()
+
+        with patch("tvijor.session_index.default_roots", return_value=self.native_roots):
+            with patch("tvijor.session_index.MAX_EXPORT_BYTES", 4):
+                with self.assertRaisesRegex(ValueError, "export limit"):
+                    export_transcript("session-large", "claude-code", output_dir / "copy.jsonl")
+
+        self.assertEqual(list(output_dir.iterdir()), [])
+
+    def test_export_rejects_symlink_source_and_unknown_session(self) -> None:
+        source = self.write_fixture(self.claude_root, "project/session-link.jsonl", b"secret")
+        outside = self.claude_root.parent / "outside.jsonl"
+        outside.write_bytes(b"outside data")
+        source.unlink()
+        source.symlink_to(outside)
+        output_dir = Path(self.temporary.name) / "exports"
+        output_dir.mkdir()
+
+        with patch("tvijor.session_index.default_roots", return_value=self.native_roots):
+            with self.assertRaisesRegex(ValueError, "not found"):
+                export_transcript("session-link", "claude-code", output_dir / "copy.jsonl")
+            with self.assertRaisesRegex(ValueError, "not found"):
+                export_transcript("missing-session", "codex", output_dir / "missing.jsonl")
+
+        self.assertEqual(list(output_dir.iterdir()), [])
+
+    def test_export_rechecks_source_path_without_following_replaced_symlink(self) -> None:
+        source = self.write_fixture(self.claude_root, "project/session-race.jsonl", b"safe")
+        session = scan_sessions({"claude-code": self.claude_root})[0]
+        outside = self.claude_root.parent / "outside-race.jsonl"
+        outside.write_bytes(b"must not be copied")
+        source.unlink()
+        source.symlink_to(outside)
+        output_dir = Path(self.temporary.name) / "exports"
+        output_dir.mkdir()
+        receipt = SessionRecord(
+            agent=session.agent, session_id=session.session_id, project=session.project,
+            source_path=str(source), modified_at=session.modified_at,
+        )
+
+        with patch("tvijor.session_index.default_roots", return_value=self.native_roots):
+            with patch("tvijor.session_index.scan_sessions", return_value=[receipt]):
+                with self.assertRaises(OSError):
+                    export_transcript("session-race", "claude-code", output_dir / "copy.jsonl")
+
+        self.assertEqual(list(output_dir.iterdir()), [])
+
+    def test_export_cli_requires_explicit_agent_and_output_and_keeps_transcript_out_of_stdout(self) -> None:
+        home = Path(self.temporary.name) / "home"
+        native_root = home / ".claude" / "projects"
+        source = self.write_fixture(native_root, "project/cli-session.jsonl", b"private CLI transcript")
+        output_dir = Path(self.temporary.name) / "cli-exports"
+        output_dir.mkdir()
+        destination = output_dir / "selected.jsonl"
+        environment = {**os.environ, "HOME": str(home), "PYTHONDONTWRITEBYTECODE": "1"}
+
+        result = subprocess.run(
+            [sys.executable, "-m", "tvijor", "export", "cli-session", "--agent",
+             "claude-code", "--output", str(destination)],
+            cwd=ROOT, capture_output=True, text=True, env=environment, check=False,
+        )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Exported", result.stdout)
+        self.assertNotIn("private CLI transcript", result.stdout)
+        self.assertEqual(destination.read_bytes(), b"private CLI transcript")
+        self.assertEqual(stat.S_IMODE(destination.stat().st_mode), 0o600)
 
 
 if __name__ == "__main__":

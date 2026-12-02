@@ -1,4 +1,15 @@
-# Tvijor product plan
+# Tvijor product plan — gpt-6-luna
+
+Decision metadata
+
+- author_agent: codex
+- requested_model: gpt-6-luna
+- served_model: gpt-6-luna
+- served_model_evidence: runtime model context
+- decided_at: 2026-12-02
+- task_id: TVIJOR-OSS-SEED-20261202
+- session_id: 01a238da-8829-7ca1-941a-b55f695500c5
+
 
 Product proposal and implementation sequence for a free, open-source agent
 workspace. This is a planning document. Phase 1 has a small local metadata-listing CLI.
@@ -90,8 +101,8 @@ Complete one phase at a time. Keep every phase runnable and testable.
 This document and ARCHITECTURE.md.
 
 Acceptance:
-- State that the repository is currently private and no product functions are
-  shipped.
+- State the product and implementation status without implying unshipped
+  capabilities are available.
 - Define process, transcript, provider, and review boundaries.
 - Record the Apache-2.0 choice and make publication status visible.
 
@@ -99,14 +110,17 @@ Acceptance:
 
 Status: initial CLI implemented in tvijor/session_index.py. It lists Claude
 Code JSONL filenames and Codex rollout JSONL filenames, last-modified timestamps,
-and Claude project folders. Search filters identifiers and paths. It does not
-read transcript contents or start agents.
+and Claude project folders. Search filters identifiers and paths. A separate
+explicit export command copies one selected transcript from the default local
+roots to a new 0600 output file.
 
 Acceptance:
 - Fixture tests cover both filename patterns, invalid JSONL bytes, unrelated
   files, symlinks, metadata-only JSON output, filtering, and CLI limits.
-- Search output links each entry to its native source path without printing
-  transcript contents.
+- Listing prints metadata only and never copies transcript contents.
+- Export requires an explicit agent, session ID, and output path. It reads only
+  from known native roots, refuses links, refuses overwrite, restricts the copy
+  to a new file outside source roots, and applies 0600 permissions.
 - Scans are limited to explicit per-user roots or caller-supplied roots.
 - Tests run without access to real user session directories.
 

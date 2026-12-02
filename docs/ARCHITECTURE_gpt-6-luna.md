@@ -1,7 +1,19 @@
-# Tvijor architecture proposal
+# Tvijor architecture proposal — gpt-6-luna
 
-Planning draft. These modules describe a proposed design and do not yet exist
-in the repository.
+Decision metadata
+
+- author_agent: codex
+- requested_model: gpt-6-luna
+- served_model: gpt-6-luna
+- served_model_evidence: runtime model context
+- decided_at: 2026-12-02
+- task_id: TVIJOR-OSS-SEED-20261202
+- session_id: 01a238da-8829-7ca1-941a-b55f695500c5
+
+
+Planning draft. The local session inventory and opt-in transcript export exist.
+The session supervisor, task scheduler, review runner, and run ledger remain
+proposed and are not implemented.
 
 ## Components
 

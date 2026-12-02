@@ -1,9 +1,9 @@
 # Tvijor
 
-Tvijor is a planned, free and open-source workspace for coordinating coding
-agents, reviewing their work, and keeping a searchable record of agent
-sessions. The first target is a Linux server reached over SSH or a browser
-terminal.
+Tvijor is a free and open-source workspace in early development for
+coordinating coding agents, reviewing their work, and keeping a searchable
+record of agent sessions. The first target is a Linux server reached over SSH
+or a browser terminal.
 
 The project starts with a local-first workflow. Agents keep their own native
 tools and accounts. Tvijor will organize their sessions, tasks, evidence, and
@@ -38,17 +38,25 @@ to select a source, --contains TEXT to search session IDs, project folders, or
 paths, and --root PATH to inspect an alternate source directory. When
 --agent all is selected, pass --root once for Claude Code and once for Codex.
 
+Transcript copying is opt-in. Choose a session from the listing and name a new
+destination outside the native session folders:
+
+    python3 -m tvijor export SESSION_ID --agent claude-code --output /path/to/private-copy.jsonl
+
+The export reads one transcript from the supported native roots, writes a
+0600 file, refuses an existing destination, and enforces a 100 MiB size limit.
+Listing sessions never copies transcript contents. The exporter currently
+supports the default per-user Claude Code and Codex session roots.
+
 Run fixture-based tests with:
 
     python3 -m unittest discover -s tests -v
 
 ## Project state
 
-This repository is private and has no public release yet. The session inventory
-is an early local CLI, not a hosted service or persistent terminal runtime.
-There is no public download or donation destination. Public distribution should
-wait until the owner makes the repository public and the first runnable release
-is reviewed.
+This is an early source-only project stage. The session inventory is a local
+CLI, not a hosted service or persistent terminal runtime. There is no packaged
+binary download or donation destination yet.
 
 The project uses Apache-2.0. See LICENSE.
 
